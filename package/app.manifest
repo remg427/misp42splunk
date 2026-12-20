@@ -5,7 +5,7 @@
     "id": {
       "group": null,
       "name": "misp42splunk",
-      "version": "5.0.0"
+      "version": "6.1.1"
     },
     "author": [
       {
@@ -14,7 +14,7 @@
         "company": null
       }
     ],
-    "releaseDate": "2025-01-31",
+    "releaseDate": "2026-12-20",
     "description": "The Splunk TA MISP42 can pull data from MISP (custom commands) or push to MISP (alert actions & misprest).", 
     "classification": {
       "intendedAudience": "Security",
@@ -37,7 +37,7 @@
     "releaseNotes": {
       "name": "README", 
       "text": "README.txt",
-      "uri": "https://github.com/remg427/misp42splunk"
+      "uri": "https://github.com/GiorgioOppo/misp42splunk/blob/enterprise-security-6.1/docs/enterprise-security.md"
     }
   }, 
   "dependencies": null,

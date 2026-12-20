@@ -54,8 +54,9 @@
       <label>output - default: fields</label>
       <choice value="fields">fields</choice>
       <choice value="json">json</choice>
+      <choice value="es">Enterprise Security</choice>
       <change>
-        <condition match="$value$=&quot;fields&quot;">
+        <condition match="$value$=&quot;fields&quot; OR $value$=&quot;es&quot;">
           <set token="param_output">output=$value$</set>
           <set token="param_show_output_table"></set>
           <unset token="param_show_output_json"></unset>
@@ -640,8 +641,9 @@
         <label>output - default: fields</label>
         <choice value="fields">fields</choice>
         <choice value="json">json</choice>
+        <choice value="es">Enterprise Security</choice>
         <change>
-          <condition match="$value$=&quot;fields&quot;">
+          <condition match="$value$=&quot;fields&quot; OR $value$=&quot;es&quot;">
             <set token="param_output">output=$value$</set>
             <set token="param_show_output_table"></set>
             <unset token="param_show_output_json"></unset>
@@ -698,11 +700,12 @@
             <td>
               <h2>output</h2>
             </td>
-            <td>output=(fields|json)</td>
+            <td>output=(fields|json|es)</td>
             <td>fields</td>
             <td>
               <p>Selection between the default Splunk tabular view <strong>output=fields</strong> or JSON <strong>output=json</strong>.</p>
               <p>IMPORTANT: If output=json, no other formatting is applied on the results</p>
+              <p><strong>output=es</strong> previews normalized indicators from published, detection-enabled attributes. Use page=0 and a positive limit. This preview does not update the lookup.</p>
             </td>
         </tr>
         <tr>

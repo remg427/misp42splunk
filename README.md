@@ -1,5 +1,15 @@
 # MISP42 for Splunk
 
+## Enterprise Security fork · 6.1.1
+
+This branch extends [MISP42 6.1.0](https://github.com/remg427/misp42splunk/tree/6.1.0) for [issue #286](https://github.com/remg427/misp42splunk/issues/286).
+It keeps the `misp42splunk` app ID. Use **Configuration → Enterprise Security** to select configured instances, filters and weight.
+Preview with `| mispessync`. Five dedicated CSV lookups feed native Splunk ES through `lookup://` sources. The Enterprise Security dashboard shows the snapshot, imported records and matches.
+
+**Build the fork** with `python3 tools/build_es.py`. Install `dist/misp42splunk-6.1.1.tgz` on a search head with Python 3.13.
+The tracked `misp42splunk-6.1.0.tgz` is the unmodified upstream build input.
+All new searches and inputs are disabled by default. See the [deployment and validation guide](docs/enterprise-security.md) for native matching, permissions, the indicator lifecycle and rollback.
+
 ## Introduction
 
 MISP42 is a Splunk add-on that enables bidirectional integration between [Splunk](https://www.splunk.com) and [MISP](https://www.misp-project.org/) (Malware Information Sharing Platform). It provides custom commands to pull threat intelligence from MISP into Splunk, and alert actions to push data from Splunk back to MISP.

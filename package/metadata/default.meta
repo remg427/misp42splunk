@@ -2,3 +2,123 @@
 []
 access = read : [ * ], write : [ admin, sc_admin ]
 export = system
+
+[commands/mispessync]
+access = read : [ admin, sc_admin ], write : [ admin, sc_admin ]
+export = none
+
+[macros/misp42_es_source]
+access = read : [ admin, sc_admin ], write : [ admin, sc_admin ]
+export = none
+
+[savedsearches/MISP42%20-%20Refresh%20ES%20indicators]
+access = read : [ admin, sc_admin ], write : [ admin, sc_admin ]
+export = none
+
+[views/misp_es]
+access = read : [ admin, sc_admin, ess_admin, ess_analyst ], write : [ admin, sc_admin ]
+export = none
+
+[collections/misp42_es_ioc]
+access = read : [ admin, sc_admin, ess_admin, ess_analyst ], write : [ admin, sc_admin ]
+export = system
+
+[transforms/misp42_es_ioc]
+access = read : [ admin, sc_admin, ess_admin, ess_analyst ], write : [ admin, sc_admin ]
+export = system
+
+[macros/misp42_es_match]
+access = read : [ admin, sc_admin, ess_admin, ess_analyst ], write : [ admin, sc_admin ]
+export = system
+
+[macros/misp42_es_ttl]
+access = read : [ admin, sc_admin, ess_admin, ess_analyst ], write : [ admin, sc_admin ]
+export = system
+
+[savedsearches/MISP42%20-%20Network%20IP%20-%20Rule]
+access = read : [ admin, sc_admin, ess_admin, ess_analyst ], write : [ admin, sc_admin ]
+export = system
+
+[savedsearches/MISP42%20-%20DNS%20Query%20-%20Rule]
+access = read : [ admin, sc_admin, ess_admin, ess_analyst ], write : [ admin, sc_admin ]
+export = system
+
+[savedsearches/MISP42%20-%20Web%20URL%20-%20Rule]
+access = read : [ admin, sc_admin, ess_admin, ess_analyst ], write : [ admin, sc_admin ]
+export = system
+
+[savedsearches/MISP42%20-%20File%20Hash%20-%20Rule]
+access = read : [ admin, sc_admin, ess_admin, ess_analyst ], write : [ admin, sc_admin ]
+export = system
+
+[savedsearches/MISP42%20-%20Email%20Sender%20-%20Rule]
+access = read : [ admin, sc_admin, ess_admin, ess_analyst ], write : [ admin, sc_admin ]
+export = system
+
+[savedsearches/MISP42%20-%20Update%20changed%20ES%20indicators]
+access = read : [ admin, sc_admin ], write : [ admin, sc_admin ]
+export = none
+
+[macros/misp42_es_feed]
+access = read : [ admin, sc_admin ], write : [ admin, sc_admin ]
+export = none
+
+[savedsearches/MISP42%20-%20Export%20IP%20address%20intel]
+access = read : [ admin, sc_admin ], write : [ admin, sc_admin ]
+export = none
+
+[transforms/misp42_es_ip_intel]
+access = read : [ admin, sc_admin, ess_admin, ess_analyst ], write : [ admin, sc_admin ]
+export = system
+
+[lookups/misp42_es_ip_intel.csv]
+access = read : [ admin, sc_admin, ess_admin, ess_analyst ], write : [ admin, sc_admin ]
+export = system
+
+[savedsearches/MISP42%20-%20Export%20Domain%20intel]
+access = read : [ admin, sc_admin ], write : [ admin, sc_admin ]
+export = none
+
+[transforms/misp42_es_domain_intel]
+access = read : [ admin, sc_admin, ess_admin, ess_analyst ], write : [ admin, sc_admin ]
+export = system
+
+[lookups/misp42_es_domain_intel.csv]
+access = read : [ admin, sc_admin, ess_admin, ess_analyst ], write : [ admin, sc_admin ]
+export = system
+
+[savedsearches/MISP42%20-%20Export%20HTTP%20intel]
+access = read : [ admin, sc_admin ], write : [ admin, sc_admin ]
+export = none
+
+[transforms/misp42_es_http_intel]
+access = read : [ admin, sc_admin, ess_admin, ess_analyst ], write : [ admin, sc_admin ]
+export = system
+
+[lookups/misp42_es_http_intel.csv]
+access = read : [ admin, sc_admin, ess_admin, ess_analyst ], write : [ admin, sc_admin ]
+export = system
+
+[savedsearches/MISP42%20-%20Export%20File%20intel]
+access = read : [ admin, sc_admin ], write : [ admin, sc_admin ]
+export = none
+
+[transforms/misp42_es_file_intel]
+access = read : [ admin, sc_admin, ess_admin, ess_analyst ], write : [ admin, sc_admin ]
+export = system
+
+[lookups/misp42_es_file_intel.csv]
+access = read : [ admin, sc_admin, ess_admin, ess_analyst ], write : [ admin, sc_admin ]
+export = system
+
+[savedsearches/MISP42%20-%20Export%20Email%20intel]
+access = read : [ admin, sc_admin ], write : [ admin, sc_admin ]
+export = none
+
+[transforms/misp42_es_email_intel]
+access = read : [ admin, sc_admin, ess_admin, ess_analyst ], write : [ admin, sc_admin ]
+export = system
+
+[lookups/misp42_es_email_intel.csv]
+access = read : [ admin, sc_admin, ess_admin, ess_analyst ], write : [ admin, sc_admin ]
+export = system

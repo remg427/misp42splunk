@@ -25,6 +25,7 @@ MAX_OUTPUT_ROWS = 1000000
 # MISP restSearch response headers worth surfacing in search.log.
 MISP_INFO_HEADERS = (
     'X-Result-Count',
+    'X-Skipped-Elements-Count',
     'X-Export-Module-Used',
     'X-Response-Format',
 )
@@ -629,12 +630,13 @@ def prepare_config(
         username = credential.content.get("username", "")
         clear_password = credential.content.get("clear_password")
 
-        if misp_instance_index in username:
+        # "misp" and "partner_misp" can both be configured on one search head.
+        if (username and username.startswith(misp_instance_index)
+                and credential.access.get("app") == app_name):
             try:
                 creds = json.loads(clear_password)
-                config["misp_key"] = str(
-                    creds.get("misp_key")
-                )
+                if creds.get("misp_key"):
+                    config["misp_key"] = str(creds["misp_key"])
             except Exception:
                 continue
 
@@ -651,9 +653,7 @@ def prepare_config(
     if to_bool(app_config.get("misp_use_proxy")):
 
         try:
-            proxy_conf = service.confs[
-                f"{app_name}_settings"
-            ]["proxy"]
+            proxy_conf = stanza_content(service, app_name, "proxy")
 
             hostname = proxy_conf.get("proxy_hostname")
             port = proxy_conf.get("proxy_port")
@@ -806,6 +806,18 @@ def generate_record(data, event_time=None, generator=None):
     if generator:
         return generator.gen_record(**data_dict)
     return data_dict
+
+
+def validated_es_records(helper, rows, config):
+    """Preflight the entire output before handing the first row to outputlookup."""
+    budget = create_output_budget(config, logger=helper.logger)
+    for index, row in enumerate(rows):
+        record = generate_record(row, event_time=row["refreshed_at"], generator=helper)
+        if budget.consume(record) or getattr(helper, "_misp_truncations", None):
+            raise ValueError(f"Incomplete ES snapshot: {budget.stop_reason or 'oversize field'}")
+        rows[index] = record
+    budget.log_summary(helper)
+    return rows
 
 
 def truncate_large_value(value, max_size=2097152):
@@ -1126,7 +1138,7 @@ def misp_count(helper, connection, config, body_dict):
 
 
 def iter_attribute_pages(helper, connection, config, body_dict,
-                         limit_checker=None, message=None):
+                         limit_checker=None, message=None, require_complete=False):
     """
     Yield one list of attributes per MISP page.
 
@@ -1144,6 +1156,8 @@ def iter_attribute_pages(helper, connection, config, body_dict,
         body_dict: MISP API request body
         limit_checker: Optional LimitChecker instance
         message: Optional CommandMessage collecting the run status
+        require_complete: Raise on an incomplete fetch before a consumer
+            replaces a lookup. Requires full pagination and a count probe.
     """
     response_count = 0
     reported_count = None
@@ -1157,6 +1171,8 @@ def iter_attribute_pages(helper, connection, config, body_dict,
     # only way to know the total. It runs after the LimitChecker starts, so its
     # cost is charged against max_execution_time_sec.
     probe_total = misp_count(helper, connection, config, body_dict)
+    if require_complete and (probe_total is None or probe_total < 0):
+        raise ValueError("Incomplete MISP response: missing attribute count")
     if message:
         message.add(
             f'matched={probe_total}' if probe_total is not None
@@ -1172,6 +1188,8 @@ def iter_attribute_pages(helper, connection, config, body_dict,
             while request_loop:
                 # Guard against an endpoint that ignores "page"
                 if body_dict['page'] > MAX_PAGINATION_PAGES:
+                    if require_complete:
+                        raise ValueError("Incomplete MISP response: pagination limit reached")
                     helper.log_error(
                         f'[MC-604] Pagination stopped: reached hard page cap '
                         f'({MAX_PAGINATION_PAGES} pages)'
@@ -1183,6 +1201,8 @@ def iter_attribute_pages(helper, connection, config, body_dict,
                 if limit_checker:
                     should_continue, stop_reason = limit_checker.should_continue()
                     if not should_continue:
+                        if require_complete:
+                            raise ValueError(f"Incomplete MISP response: {stop_reason}")
                         helper.log_error(
                             f'[MC-603] Pagination stopped after '
                             f'{response_count} attribute(s) on page '
@@ -1210,6 +1230,12 @@ def iter_attribute_pages(helper, connection, config, body_dict,
                 if limit_checker:
                     limit_checker.add_response_size(response_size)
 
+                if require_complete:
+                    response = iter_response.get('response') if isinstance(iter_response, dict) else None
+                    if (not isinstance(response, dict) or iter_response.get('errors')
+                            or not isinstance(response.get('Attribute'), list)):
+                        raise ValueError(f"Incomplete MISP response on page {body_dict['page']}")
+
                 if 'response' in iter_response:
                     if 'Attribute' in iter_response['response']:
                         page = [
@@ -1223,6 +1249,10 @@ def iter_attribute_pages(helper, connection, config, body_dict,
                             body_dict['page'] = body_dict['page'] + 1
                             response_count += rlength
                             yield page
+                        elif require_complete and int(page_headers.get('X-Skipped-Elements-Count', 0)) > 0:
+                            # The warning list or a decay model may filter
+                            # every attribute of a page before the final page.
+                            body_dict['page'] += 1
                         else:
                             # Last page is reached
                             request_loop = False
@@ -1234,6 +1264,9 @@ def iter_attribute_pages(helper, connection, config, body_dict,
                     )
                     request_loop = False
 
+            if require_complete and response_count != probe_total:
+                raise ValueError(f"Incomplete MISP response: expected {probe_total} "
+                                 f"attributes, received {response_count}")
         else:
             _apply_pagination(body_dict, config)
             page_headers = {}

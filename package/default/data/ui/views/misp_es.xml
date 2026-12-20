@@ -1,0 +1,175 @@
+<form version="1.1">
+  <label>Enterprise Security</label>
+  <description>Select MISP instances under Configuration &gt; Enterprise Security. Manually enable “MISP42 - Refresh ES indicators”, then the “MISP42 - Export …” searches. Enable the corresponding lookup:// sources in ES. Imports run asynchronously. The ES panels require access to ES lookups and indexes. Scheduler status requires access to _internal.</description>
+  <fieldset submitButton="false"/>
+  <search id="snapshot">
+    <query>| inputlookup misp42_es_ioc
+| eval misp_instance=if(ioc_type="empty",null(),misp_instance)
+| stats count(eval(ioc_type!="empty")) AS indicators min(refreshed_at) AS refreshed_at values(misp_instance) AS instance
+| eval age=now()-refreshed_at
+| eval status=case(isnull(refreshed_at), "No snapshot", age&lt;0, "Clock skew", age&gt;`misp42_es_ttl`, "Expired", indicators=0, "Empty", true(), "Current")
+| eval refreshed=coalesce(strftime(refreshed_at, "%Y-%m-%d %H:%M"), "—"), instance=coalesce(mvjoin(instance,", "), "—")</query>
+  </search>
+  <search id="indicators">
+    <query>| inputlookup misp42_es_ioc
+| where ioc_type!="empty" AND ($indicator_type|s$="*" OR ioc_type=$indicator_type|s$)
+| where $indicator_text|s$="*" OR like(lower(ioc_value), "%".lower($indicator_text|s$)."%")
+| sort 200 -num(misp_timestamp), +ioc_type, +ioc_value
+| streamstats count AS Item
+| eval modified=strftime(misp_timestamp, "%Y-%m-%d %H:%M")
+| table Item ioc_type ioc_value weight misp_instance misp_event_id source_count modified misp_type misp_attribute_uuid misp_event_uuid misp_event_info misp_org misp_tags misp_threat_level misp_confidence misp_first_seen misp_last_seen misp_event_url</query>
+  </search>
+  <row>
+    <panel>
+      <single>
+        <search base="snapshot"><query>| table status</query></search>
+        <option name="underLabel">Snapshot status</option>
+        <option name="drilldown">none</option>
+      </single>
+    </panel>
+    <panel>
+      <single>
+        <search base="snapshot"><query>| table indicators</query></search>
+        <option name="underLabel">Unique indicators</option>
+        <option name="useThousandSeparators">1</option>
+        <option name="drilldown">none</option>
+      </single>
+    </panel>
+    <panel>
+      <single>
+        <search base="snapshot"><query>| table refreshed</query></search>
+        <option name="underLabel">Oldest refresh in snapshot</option>
+        <option name="drilldown">none</option>
+      </single>
+    </panel>
+    <panel>
+      <single>
+        <search base="snapshot"><query>| table instance</query></search>
+        <option name="underLabel">Instances with indicators</option>
+        <option name="drilldown">none</option>
+      </single>
+    </panel>
+    <panel>
+      <single>
+        <search>
+          <query>index=_internal sourcetype=scheduler app=misp42splunk savedsearch_name="MISP42 - Refresh ES indicators" status=*
+| stats latest(status) AS status
+| eval status=coalesce(status, "No visible run")</query>
+          <earliest>-24h</earliest>
+          <latest>now</latest>
+        </search>
+        <option name="underLabel">Last scheduled refresh · 24h</option>
+        <option name="drilldown">none</option>
+      </single>
+    </panel>
+  </row>
+  <row>
+    <panel>
+      <title>Native ES matches · last 24 hours</title>
+      <table>
+        <search>
+          <query>index=threat_activity threat_key="misp42_es_*"
+| head 50
+| eval Indicator=coalesce(threat_match_value, threat_value, "—"), Feed=mvindex(split(threat_key,"_"),2)
+| appendpipe [ stats count | where count=0 | eval Indicator="No visible matches in the last 24 hours." ]
+| table _time Feed Indicator threat_match_field src dest user
+| rename threat_match_field AS Field src AS Source dest AS Destination user AS User</query>
+          <earliest>-24h</earliest>
+          <latest>now</latest>
+        </search>
+        <option name="count">5</option>
+        <option name="drilldown">none</option>
+        <option name="wrap">true</option>
+      </table>
+    </panel>
+    <panel>
+      <title>Native ES intelligence · imported records</title>
+      <table>
+        <search>
+          <query>| inputlookup strict=true ip_intel WHERE threat_key="misp42_es_*"
+| inputlookup append=true strict=true file_intel WHERE threat_key="misp42_es_*"
+| inputlookup append=true strict=true email_intel WHERE threat_key="misp42_es_*"
+| inputlookup append=true strict=true http_intel WHERE threat_key="misp42_es_*"
+| eval feed=mvindex(split(threat_key,"_"),2)
+| stats count(eval(feed="ip")) AS ip count(eval(feed="domain")) AS domain count(eval(feed="http")) AS http count(eval(feed="file")) AS file count(eval(feed="email")) AS email
+| transpose 5 column_name=Feed
+| rename "row 1" AS Records</query>
+        </search>
+        <option name="count">5</option>
+        <option name="drilldown">none</option>
+      </table>
+    </panel>
+  </row>
+  <row>
+    <panel>
+      <title>Local snapshot · select a row for MISP details (up to 200 recent indicators)</title>
+      <input type="dropdown" token="indicator_type" searchWhenChanged="true">
+        <label>Indicator type</label>
+        <choice value="*">All types</choice>
+        <choice value="ip">IP address</choice>
+        <choice value="domain">Domain</choice>
+        <choice value="url">URL</choice>
+        <choice value="http_user_agent">HTTP user agent</choice>
+        <choice value="file_hash">File hash</choice>
+        <choice value="file_name">File name</choice>
+        <choice value="email">Email address</choice>
+        <choice value="subject">Email subject</choice>
+        <default>*</default>
+        <change><unset token="selected_item"/></change>
+      </input>
+      <input type="text" token="indicator_text" searchWhenChanged="true">
+        <label>Indicator contains (* for all)</label>
+        <default>*</default>
+        <change><unset token="selected_item"/></change>
+      </input>
+      <table>
+        <search base="indicators">
+          <query>| table Item ioc_type ioc_value weight misp_instance misp_event_id source_count modified
+| rename ioc_type AS Type ioc_value AS Indicator weight AS Weight misp_instance AS Instance misp_event_id AS "Event ID" source_count AS Sources modified AS "Last modified"</query>
+        </search>
+        <option name="count">10</option>
+        <option name="drilldown">row</option>
+        <option name="wrap">true</option>
+        <drilldown>
+          <set token="selected_item">$row.Item$</set>
+        </drilldown>
+      </table>
+    </panel>
+  </row>
+  <row depends="$selected_item$">
+    <panel>
+      <title>MISP event and attribute details</title>
+      <table>
+        <search base="indicators">
+          <query>| where Item=tonumber($selected_item|s$)
+| table ioc_value misp_instance misp_type misp_event_id misp_event_info misp_org misp_tags misp_threat_level misp_confidence weight misp_first_seen misp_last_seen misp_event_uuid misp_attribute_uuid misp_event_url
+| rename ioc_value AS Indicator misp_instance AS Instance misp_type AS "MISP type" misp_event_id AS "Event ID" misp_event_info AS "Event info" misp_org AS Organization misp_tags AS Tags misp_threat_level AS "Threat level" misp_confidence AS Confidence weight AS Weight misp_first_seen AS "First seen" misp_last_seen AS "Last seen" misp_event_uuid AS "Event UUID" misp_attribute_uuid AS "Attribute UUID" misp_event_url AS "Event URL"
+| transpose 1 column_name=Field
+| rename "row 1" AS Value</query>
+        </search>
+        <option name="count">15</option>
+        <option name="drilldown">none</option>
+        <option name="wrap">true</option>
+      </table>
+    </panel>
+  </row>
+  <row>
+    <panel>
+      <title>Optional MISP42 correlation rules · findings in the last 24 hours</title>
+      <table>
+        <search>
+          <query>index=notable search_name="MISP42 - * - Rule"
+| head 50
+| eval Finding=coalesce(rule_title, rule_name, search_name)
+| table _time severity Finding src dest ioc_value misp_instance misp_event_id
+| rename severity AS Severity src AS Source dest AS Destination ioc_value AS Indicator misp_instance AS Instance misp_event_id AS "Event ID"</query>
+          <earliest>-24h</earliest>
+          <latest>now</latest>
+        </search>
+        <option name="count">10</option>
+        <option name="drilldown">none</option>
+        <option name="wrap">true</option>
+      </table>
+    </panel>
+  </row>
+</form>

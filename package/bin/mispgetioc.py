@@ -15,6 +15,8 @@ import misp42splunk_declare
 from splunklib.searchcommands import dispatch, GeneratingCommand, Configuration, Option, validators
 import sys
 import json
+from misp_es import configure_es_request, es_snapshot
+from misp_common import validated_es_records
 from misp_common import prepare_config, generate_record, logging_level, urllib_init_pool, iter_attribute_pages, iter_attribute_table, order_groups_by_event, map_attribute_table, misp_bool, prefixed, splunk_timestamp, create_output_budget, log_truncation_summary, CommandMessage, message_field
 
 __author__ = "Remi Seguy"
@@ -344,13 +346,13 @@ class MispGetIocCommand(GeneratingCommand):
     )
     output = Option(
         doc='''
-        **Syntax:** **output=** *<fields|json>*
-        **Description:** selection between the default Splunk tabular view - output=fields - or JSON - output=json.
+        **Syntax:** **output=** *<fields|json|es>*
+        **Description:** Tabular data, JSON or a complete Enterprise Security snapshot.
         **Default:** fields
         ''',
         require=False,
         default='fields', 
-        validate=validators.Match("output", r"(fields|json)")
+        validate=validators.Match("output", r"^(fields|json|es)$")
     )
     pipesplit = Option(
         doc='''
@@ -399,7 +401,8 @@ class MispGetIocCommand(GeneratingCommand):
         config = prepare_config(self, 'misp42splunk', misp_instance, storage)
         if config is None:
             raise Exception("[IO-101] Sorry, no configuration for misp_instance={}".format(misp_instance))
-        config['misp_url'] = config['misp_url'] + '/attributes/restSearch'
+        base_url = config['misp_url']
+        config['misp_url'] = base_url + '/attributes/restSearch'
 
         # check that ONE of mandatory fields is present
         mandatory_arg = 0
@@ -568,7 +571,18 @@ class MispGetIocCommand(GeneratingCommand):
         if self.prefix:
             config['prefix'] = self.prefix
 
+        if self.output == "es":
+            configure_es_request(body_dict, config)
+
         connection, connection_status = urllib_init_pool(self, config)
+        if self.output == "es":
+            if connection is None:
+                raise ValueError("Incomplete MISP response: connection failed")
+            pages = iter_attribute_pages(self, connection, config, body_dict, require_complete=True)
+            rows = es_snapshot((a for page in pages for a in page), misp_instance, base_url)
+            yield from validated_es_records(self, rows, config)
+            return
+
         if connection is None:
             response = connection_status
             self.log_info('[IO-204] connection for {} failed'.format(config['misp_url']))

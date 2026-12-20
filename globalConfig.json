@@ -3,7 +3,7 @@
         "name": "misp42splunk",
         "restRoot": "misp42splunk",
         "displayName": "MISP42",
-        "version": "6.1.0",
+        "version": "6.1.1",
         "schemaVersion": "0.0.10"
     },
     "pages": {
@@ -318,6 +318,171 @@
                         }
                     ],
                     "title": "Global Settings"
+                },
+                {
+                    "name": "enterprise_security",
+                    "title": "Enterprise Security",
+                    "entity": [
+                        {
+                            "type": "text",
+                            "label": "MISP instances",
+                            "field": "instances",
+                            "defaultValue": "default_misp",
+                            "required": true,
+                            "help": "Enter the names of configured MISP instances, separated by commas. Saving these settings does not enable scheduled searches.",
+                            "validators": [
+                                {
+                                    "type": "regex",
+                                    "pattern": "^[a-zA-Z]\\w{0,49}(?: *, *[a-zA-Z]\\w{0,49})*$",
+                                    "errorMsg": "Enter one or more valid MISP instance names separated by commas."
+                                }
+                            ]
+                        },
+                        {
+                            "type": "text",
+                            "label": "Retention (days)",
+                            "field": "retention_days",
+                            "defaultValue": 30,
+                            "required": true,
+                            "help": "Include indicators from MISP events published within this many days. Splunk ES manages retention of previously imported indicators separately.",
+                            "validators": [
+                                {
+                                    "type": "number",
+                                    "range": [1, 3650],
+                                    "isInteger": true,
+                                    "errorMsg": "Enter a whole number from 1 to 3650."
+                                }
+                            ]
+                        },
+                        {
+                            "type": "text",
+                            "label": "Indicator weight",
+                            "field": "weight",
+                            "defaultValue": 60,
+                            "required": true,
+                            "help": "Set the weight assigned to each exported indicator in Splunk ES.",
+                            "validators": [
+                                {
+                                    "type": "number",
+                                    "range": [1, 100],
+                                    "isInteger": true,
+                                    "errorMsg": "Enter a whole number from 1 to 100."
+                                }
+                            ]
+                        },
+                        {
+                            "type": "text",
+                            "label": "Attribute types",
+                            "field": "types",
+                            "defaultValue": "",
+                            "help": "Enter MISP types separated by commas, such as ip-dst,domain,filename|sha256. Leave blank for all supported types.",
+                            "validators": [
+                                {
+                                    "type": "regex",
+                                    "pattern": "^[^\\r\\n]*$",
+                                    "errorMsg": "Enter a single line of text."
+                                }
+                            ]
+                        },
+                        {
+                            "type": "text",
+                            "label": "Include tags",
+                            "field": "tags",
+                            "defaultValue": "",
+                            "help": "Match any listed tag or taxonomy, including TLP tags. Separate values with commas, for example tlp:clear,tlp:green.",
+                            "validators": [
+                                {
+                                    "type": "regex",
+                                    "pattern": "^[^\\r\\n]*$",
+                                    "errorMsg": "Enter a single line of text."
+                                }
+                            ]
+                        },
+                        {
+                            "type": "text",
+                            "label": "Exclude tags",
+                            "field": "not_tags",
+                            "defaultValue": "",
+                            "help": "Exclude indicators with any listed tag. Separate values with commas.",
+                            "validators": [
+                                {
+                                    "type": "regex",
+                                    "pattern": "^[^\\r\\n]*$",
+                                    "errorMsg": "Enter a single line of text."
+                                }
+                            ]
+                        },
+                        {
+                            "type": "text",
+                            "label": "Source organizations",
+                            "field": "orgs",
+                            "defaultValue": "",
+                            "help": "Enter MISP organizations separated by commas. Leave blank to include all available organizations.",
+                            "validators": [
+                                {
+                                    "type": "regex",
+                                    "pattern": "^[^\\r\\n]*$",
+                                    "errorMsg": "Enter a single line of text."
+                                }
+                            ]
+                        },
+                        {
+                            "type": "text",
+                            "label": "Threat level",
+                            "field": "threat_level_id",
+                            "defaultValue": "",
+                            "help": "Use 1 for high, 2 for medium, 3 for low or 4 for undefined. Leave blank for all levels.",
+                            "validators": [
+                                {
+                                    "type": "regex",
+                                    "pattern": "^[1-4]?$",
+                                    "errorMsg": "Enter a single number from 1 to 4 or leave blank."
+                                }
+                            ]
+                        },
+                        {
+                            "type": "text",
+                            "label": "Decaying model ID",
+                            "field": "decaying_model",
+                            "defaultValue": "",
+                            "help": "Enter a MISP decaying model ID to exclude decayed indicators. Leave blank to skip decay filtering.",
+                            "validators": [
+                                {
+                                    "type": "regex",
+                                    "pattern": "^(?:[1-9][0-9]*)?$",
+                                    "errorMsg": "Enter a positive integer or leave blank."
+                                }
+                            ]
+                        },
+                        {
+                            "type": "text",
+                            "label": "Decay score threshold",
+                            "field": "decay_score_threshold",
+                            "defaultValue": "",
+                            "help": "Override the selected model's score threshold with a value from 0 to 100. Leave blank to use the model default.",
+                            "validators": [
+                                {
+                                    "type": "regex",
+                                    "pattern": "^(?:[0-9]{1,2}|100)?$",
+                                    "errorMsg": "Enter a whole number from 0 to 100 or leave blank."
+                                }
+                            ]
+                        },
+                        {
+                            "type": "text",
+                            "label": "Additional filters (JSON)",
+                            "field": "extra_filters",
+                            "defaultValue": "",
+                            "help": "Enter a JSON object with additional MISP inclusion or exclusion filters, for example {\"category\":\"Network activity\"}. Never enter credentials here.",
+                            "validators": [
+                                {
+                                    "type": "regex",
+                                    "pattern": "^[^\\r\\n]*$",
+                                    "errorMsg": "Enter a single line of text."
+                                }
+                            ]
+                        }
+                    ]
                 },
                 {
                     "type": "loggingTab"
