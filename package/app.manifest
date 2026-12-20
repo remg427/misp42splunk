@@ -37,7 +37,7 @@
     "releaseNotes": {
       "name": "README", 
       "text": "README.txt",
-      "uri": "https://github.com/GiorgioOppo/misp42splunk/blob/codex/enterprise-security-6.1/docs/enterprise-security.md"
+      "uri": "https://github.com/GiorgioOppo/misp42splunk/blob/enterprise-security-6.1/docs/enterprise-security.md"
     }
   }, 
   "dependencies": null,

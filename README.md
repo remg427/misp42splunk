@@ -8,7 +8,7 @@ Preview with `| mispessync`. Five dedicated CSV lookups feed native Splunk ES th
 
 **Build the fork** with `python3 tools/build_es.py`. Install `dist/misp42splunk-6.1.1.tgz` on a search head with Python 3.13.
 The tracked `misp42splunk-6.1.0.tgz` is the unmodified upstream build input.
-All new searches and inputs are disabled by default. See the [Italian deployment and validation guide](docs/enterprise-security.md) for native matching, permissions, lifecycle and rollback.
+All new searches and inputs are disabled by default. See the [deployment and validation guide](docs/enterprise-security.md) for native matching, permissions, the indicator lifecycle and rollback.
 
 ## Introduction
 
