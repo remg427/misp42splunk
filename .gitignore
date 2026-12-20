@@ -1,0 +1,10 @@
+/dist/
+/.venv/
+/.inspect-venv/
+.pytest_cache/
+.hypothesis/
+/package/local/
+/package/metadata/local.meta
+__pycache__/
+*.py[cod]
+.DS_Store

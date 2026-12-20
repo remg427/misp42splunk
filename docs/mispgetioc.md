@@ -22,7 +22,7 @@ The `mispgetioc` command retrieves Indicators of Compromise (IOCs) from a config
     [category=<CSV string>] [decay_score_threshold=<int>] [decaying_model=<int>] 
     [exclude_decayed=<bool>] [expand_object=<bool>] [geteventtag=<bool>] 
     [include_decay_score=<bool>] [include_deleted=<bool>] [include_sightings=<bool>] 
-    [limit=<int>] [not_tags=<CSV string>] [order=<CSV string>|none] [output=<fields|json>] 
+    [limit=<int>] [not_tags=<CSV string>] [order=<CSV string>|none] [output=<fields|json|es>]
     [page=<int>] [pipesplit=<bool>] [prefix=<string>] [tags=<CSV string>] 
     [threat_level_id=<int>] [to_ids=<bool>] [type=<CSV string>] [warning_list=<bool>]
 ```
@@ -139,8 +139,10 @@ One and only one of the following parameters must be provided:
     Set `order=none` to send no sort order; results are then buffered in full before being returned. An `order` given in `json_request` takes precedence.
 
 - **output**
-  - **Syntax:** `output=<fields|json>`
-  - **Description:** Output format: `fields` (tabular) or `json`. Default: `fields`.
+  - **Syntax:** `output=<fields|json|es>`
+  - Default is `fields`. Use `json` for raw attributes and `es` to preview a normalized snapshot, for example `| mispgetioc misp_instance=default_misp last=30d output=es`.
+  - ES mode requires full pagination (`page=0`, positive `limit`) and a matching MISP count. It enforces published, non-deleted, detection-enabled attributes and warning lists, requests context and event tags, and uses fixed field names, splitting and ordering. An empty snapshot has one `ioc_type=empty` marker.
+  - Use `| mispessync` for all instances and filters selected in **Configuration → Enterprise Security**. See the [ES guide](enterprise-security.md).
 
 - **page**
   - **Syntax:** `page=<int>`
